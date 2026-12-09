@@ -405,7 +405,8 @@ body.showcase #showHint{animation:hint 4.5s ease forwards}@keyframes hint{0%{opa
 
 <dialog id="aiDlg"><form method="dialog" id="aiCfg">
 <h2>CONFIGURE AI</h2>
-<label>Provider<select id="aiProv" style="width:100%;margin:6px 0 12px"><option value="anthropic">Anthropic (Claude)</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Groq, Gemini, Ollama…)</option></select></label>
+<label>Provider<select id="aiProv" style="width:100%;margin:6px 0 12px"><option value="anthropic">Anthropic (Claude)</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="mistral">Mistral</option><option value="xai">xAI (Grok)</option><option value="together">Together AI</option><option value="perplexity">Perplexity</option><option value="ollama">Ollama (local, no key)</option><option value="custom">Custom (any OpenAI-compatible endpoint)</option></select></label>
+<div class="hint" id="aiDetect" style="margin:-4px 0 10px">Paste any key: the provider is detected automatically (Claude, Gemini, OpenAI, OpenRouter, Groq, xAI, Perplexity…).</div>
 <label>Base URL<input id="aiBase"></label>
 <label>API key (stored only in this browser)<input id="aiKey" type="password" autocomplete="off" placeholder="Leave empty for local Ollama"></label>
 <label>Model<input id="aiModel"></label>
@@ -817,14 +818,14 @@ $('#aiPersona').innerHTML=Object.entries(PERSONAS).map(([k,v])=>`<option value="
 const ready=storage.get('aiKey','')||/localhost|127\.0\.0\.1/.test(c.base);
 if(!aiChat.length){const h=document.createElement('div');h.className='hint';h.textContent=ready?'Ask anything, or try a quick action below.':'Tap “Configure” to connect a provider with your own API key, then ask anything.';log.appendChild(h)}
 aiChat.forEach(m=>log.appendChild(msgEl(m.role,m.content)));log.scrollTop=log.scrollHeight;
-$('#aiHint').textContent=`${{anthropic:'Anthropic',deepseek:'DeepSeek'}[c.provider]||'OpenAI-compatible'} · ${c.model} · ${c.ctx?'sharing your tasks, habits & notes':'your tasks & notes stay private except via quick actions that say so'}`}
+$('#aiHint').textContent=`${(AI_PRESETS[c.provider]||[])[2]||'OpenAI-compatible'} · ${c.model} · ${c.ctx?'sharing your tasks, habits & notes':'your tasks & notes stay private except via quick actions that say so'}`}
 function aiContext(){const t=getTodos().filter(x=>!x.done).map(x=>`- ${x.text}${x.due?' (due '+new Date(x.due).toLocaleString()+')':''}${x.pri==='h'?' [high priority]':''}`).join('\n')||'(none)';
 const h=getHabits().map(x=>`- ${x.name} (streak ${streak(x)})`).join('\n')||'(none)',n=getNotes().filter(Boolean).map(x=>x.slice(0,600)).join('\n---\n')||'(none)';
 return `\n\nThe user's live data from their start page (private; use only when relevant):\nNow: ${new Date().toString()}\nOpen tasks:\n${t}\nHabits:\n${h}\nNotes:\n${n}`.slice(0,4000)}
 function aiSystem(c,force){let s=(PERSONAS[c.persona]||PERSONAS.balanced)[1].replace('{name}',c.name||'Jarvis');const un=storage.get('name','');
 if(un)s+=` The user's name is ${un}.`;if(String(c.extra).trim())s+='\n\nAdditional instructions from the user:\n'+String(c.extra).trim();if(c.ctx||force)s+=aiContext();return s}
 async function aiAsk(text,opts={}){text=(text||'').trim();if(!text||aiBusy)return;const c=getAi(),key=storage.get('aiKey','');
-if(!key&&!/localhost|127\.0\.0\.1/.test(c.base)){toast('Add your API key first.');openAiSettings();return}
+if(!key&&!/localhost|127\.0\.0\.1|192\.168\.|\.local\b/.test(c.base)){toast('Add your API key first.');openAiSettings();return}
 aiBusy=true;$('#aiSend').textContent='Stop';const log=$('#aiLog');if(!aiChat.length)log.innerHTML='';
 aiChat.push({role:'user',content:text});const ub=msgEl('user',text),bub=document.createElement('div');bub.className='msg a';bub.textContent='…';
 log.append(ub,bub);log.scrollTop=log.scrollHeight;const ctl=aiCtl=new AbortController();let out='',ok=false,errMsg='';
@@ -860,9 +861,14 @@ $('#aiClear').onclick=()=>{if(aiChat.length&&!confirm('Clear this conversation?'
 $('#aiSet').onclick=openAiSettings;
 function openAiSettings(){const c=getAi();$('#aiProv').value=c.provider;$('#aiBase').value=c.base;$('#aiKey').value=storage.get('aiKey','');$('#aiModel').value=c.model;$('#aiName').value=c.name;
 $('#aiPers').innerHTML=Object.entries(PERSONAS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('#aiPers').value=PERSONAS[c.persona]?c.persona:'balanced';
-$('#aiExtra').value=c.extra;$('#aiTemp').value=c.temp;$('#aiMax').value=c.max;$('#aiCtx').checked=!!c.ctx;$('#aiDlg').showModal()}
-const AI_PRESETS={anthropic:['https://api.anthropic.com','claude-sonnet-5-5'],openai:['https://api.openai.com/v1','gpt-4o-mini'],deepseek:['https://api.deepseek.com','deepseek-flash']};
-$('#aiProv').onchange=e=>{const q=AI_PRESETS[e.target.value];$('#aiBase').value=q[0];$('#aiModel').value=q[1]};
+$('#aiExtra').value=c.extra;$('#aiTemp').value=c.temp;$('#aiMax').value=c.max;$('#aiCtx').checked=!!c.ctx;$('#aiDetect').textContent='Paste any key: the provider is detected automatically (Claude, Gemini, OpenAI, OpenRouter, Groq, xAI, Perplexity…).';$('#aiDlg').showModal()}
+const AI_PRESETS={anthropic:['https://api.anthropic.com','claude-sonnet-5-5','Anthropic'],gemini:['https://generativelanguage.googleapis.com/v1beta/openai','gemini-2.5-flash','Google Gemini'],openai:['https://api.openai.com/v1','gpt-4o-mini','OpenAI'],deepseek:['https://api.deepseek.com','deepseek-flash','DeepSeek'],openrouter:['https://openrouter.ai/api/v1','openai/gpt-4o-mini','OpenRouter'],groq:['https://api.groq.com/openai/v1','llama-3.3-70b-versatile','Groq'],mistral:['https://api.mistral.ai/v1','mistral-small-latest','Mistral'],xai:['https://api.x.ai/v1','grok-4','xAI'],together:['https://api.together.xyz/v1','meta-llama/Llama-3.3-70B-Instruct-Turbo','Together AI'],perplexity:['https://api.perplexity.ai','sonar','Perplexity'],ollama:['http://localhost:11434/v1','llama3.2','Ollama'],custom:['','','Custom']};
+const KEY_SIGS=[[/^sk-ant-/,'anthropic'],[/^AIza/,'gemini'],[/^sk-or-/,'openrouter'],[/^gsk_/,'groq'],[/^xai-/,'xai'],[/^pplx-/,'perplexity'],[/^sk-/,'openai']];
+function setProv(p,keepModel){const q=AI_PRESETS[p];$('#aiProv').value=p;if(p!=='custom'){$('#aiBase').value=q[0];if(!keepModel)$('#aiModel').value=q[1]}}
+$('#aiProv').onchange=e=>{const p=e.target.value;if(p==='custom'){$('#aiBase').focus();$('#aiBase').placeholder='https://your-endpoint/v1 (must support /chat/completions)';return}setProv(p)};
+$('#aiKey').addEventListener('input',e=>{const k=e.target.value.trim(),m=KEY_SIGS.find(x=>x[0].test(k));if(!m){$('#aiDetect').textContent=k?'Unrecognised key format: pick a provider manually, or use Custom with your base URL.':'Paste any key: the provider is detected automatically (Claude, Gemini, OpenAI, OpenRouter, Groq, xAI, Perplexity…).';return}
+if($('#aiProv').value!==m[1]&&m[1]!=='openai')setProv(m[1]);else if(m[1]==='openai'&&['anthropic','gemini'].includes($('#aiProv').value))setProv('openai');
+$('#aiDetect').textContent='Detected: '+AI_PRESETS[m[1]][2]+' key.'});
 $('#aiCfg').onsubmit=e=>{const base=$('#aiBase').value.trim();if(!/^https?:\/\/\S+$/i.test(base)||!$('#aiModel').value.trim()){e.preventDefault();toast('Enter a valid base URL and a model name.');return}
 storage.set('aiKey',$('#aiKey').value.trim());
 storage.set('ai',{provider:$('#aiProv').value,base,model:$('#aiModel').value.trim(),name:$('#aiName').value.trim()||'Jarvis',persona:$('#aiPers').value,extra:$('#aiExtra').value,temp:$('#aiTemp').value,max:+$('#aiMax').value||1500,ctx:$('#aiCtx').checked});
