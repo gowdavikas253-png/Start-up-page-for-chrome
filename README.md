@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A single-file browser start page with a Tony Stark HUD look and an Audi-inspired theme set.</b><br>
-  Spinning wheel-style rings · streak flames and rev gauges · AI assistant · task reminders · toolbox · per-theme sound and cursor effects
+  Spinning wheel-style rings · streak flames and rev gauges · multi-provider AI assistant · task reminders · toolbox · per-theme sound and cursor effects
 </p>
 
 <p align="center">
@@ -12,6 +12,7 @@
   <img alt="Single file" src="https://img.shields.io/badge/single-file-blue">
   <img alt="Vanilla JS" src="https://img.shields.io/badge/vanilla-JS-yellow">
   <img alt="9 themes" src="https://img.shields.io/badge/themes-9-red">
+  <img alt="AI providers" src="https://img.shields.io/badge/AI%20providers-11%2B-purple">
 </p>
 
 > Everything runs in your browser. There is no server, no account and no build step. Open the file and it works.
@@ -68,7 +69,8 @@ Graphite glass cards, pill-shaped controls and an animated light bar across the 
 - **Command palette** (`Ctrl/Cmd+K`) for links, tools, themes and settings.
 
 ### AI assistant (bring your own key)
-- Works with **Anthropic (Claude)**, **DeepSeek**, or any **OpenAI-compatible** endpoint (OpenAI, OpenRouter, Groq, Gemini's compatibility endpoint, local **Ollama**).
+- **Accepts keys from almost any provider:** Anthropic (Claude), **Google Gemini**, OpenAI, DeepSeek, OpenRouter, Groq, Mistral, xAI (Grok), Together AI, Perplexity, local **Ollama**, or **Custom** for any OpenAI-compatible endpoint.
+- **Automatic key detection:** paste a key and the provider, base URL and default model are filled in for you (`sk-ant-`, `AIza`, `sk-or-`, `gsk_`, `xai-`, `pplx-`, `sk-`).
 - Streaming replies with code blocks and a copy button.
 - Personalise it: assistant name, personality presets (Balanced, Concise, Productivity coach, Tech & security mentor, Creative partner), your own extra instructions, temperature and token limit.
 - Optionally let it see your tasks, habits and notes. Quick actions such as **Plan my day** share them for that one message only.
@@ -148,14 +150,30 @@ Switch themes with the **Theme** button, the `D` key, or **Personalize**.
 ## Setting up the AI assistant
 
 1. In the AI card, click **⚙ Configure**.
-2. Pick a provider. The base URL and a default model fill in automatically:
-   - **Anthropic:** `https://api.anthropic.com`
-   - **DeepSeek:** `https://api.deepseek.com`
-   - **OpenAI-compatible:** OpenAI `https://api.openai.com/v1`, OpenRouter `https://openrouter.ai/api/v1`, Groq `https://api.groq.com/openai/v1`, Ollama (local) `http://localhost:11434/v1`
-3. Paste your API key (not needed for local Ollama) and check the model name. Model names change over time, so confirm them in your provider's docs.
+2. **Paste your API key.** The provider is detected automatically and the base URL and a default model fill in. Or pick a provider from the dropdown first:
+
+   | Provider | Base URL | Default model |
+   |---|---|---|
+   | Anthropic (Claude) | `https://api.anthropic.com` | `claude-sonnet-5-5` |
+   | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+   | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
+   | DeepSeek | `https://api.deepseek.com` | `deepseek-flash` |
+   | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` |
+   | Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
+   | Mistral | `https://api.mistral.ai/v1` | `mistral-small-latest` |
+   | xAI (Grok) | `https://api.x.ai/v1` | `grok-4` |
+   | Together AI | `https://api.together.xyz/v1` | `meta-llama/Llama-3.3-70B-Instruct-Turbo` |
+   | Perplexity | `https://api.perplexity.ai` | `sonar` |
+   | Ollama (local) | `http://localhost:11434/v1` | `llama3.2` |
+   | Custom | your own URL | your own model |
+
+3. Check the model name. Model names change over time, so confirm them in your provider's docs.
 4. Choose a personality, add any extra instructions, and click **Save**.
 
 Notes:
+- **Key detection** recognises Claude, Gemini, OpenRouter, Groq, xAI and Perplexity keys by their prefix. A plain `sk-` key is treated as OpenAI. DeepSeek keys look the same, so pick **DeepSeek** from the dropdown yourself.
+- **Custom** works with any service that supports the standard `/chat/completions` format. Enter its base URL and model name.
+- No key is needed for local servers (`localhost`, `127.0.0.1`, local-network addresses, `.local` hosts).
 - Your key is stored **in plain text in your browser's local storage**. Use a dedicated key with a spend limit. It is **never included in exports** and is removed by **Forget key** or **Reset all data**.
 - Some providers block requests made directly from web pages (CORS). If you see "Couldn't reach the provider" with a correct key, use a provider that allows browser requests, or a small local proxy.
 - For Ollama, start it with `OLLAMA_ORIGINS=*` so the page may connect.
@@ -173,7 +191,7 @@ The page has no analytics and no backend. Depending on what you use, your browse
 | Open-Meteo | Weather and city lookup |
 | Your chosen AI provider | AI assistant messages |
 
-Without internet, the page still works: you get system fonts and letter icons, but no weather or AI.
+Without internet, the page still works: you get system fonts and letter icons, but no weather or cloud AI (local Ollama still works).
 
 > **Before sharing screenshots:** they show your name, streak names and tasks. Crop or blur anything personal.
 
@@ -186,6 +204,7 @@ Without internet, the page still works: you get system fonts and letter icons, b
 - Some browsers block notifications for pages opened from local files. You still get the in-page toast and sound. Hosting the page over HTTPS avoids this.
 - Cursor effects are disabled on touch screens.
 - The animated gradient edges (RS9 theme) and a few other effects need a recent browser version.
+- AI providers that don't allow browser (CORS) requests won't work without a proxy.
 
 ---
 
@@ -197,7 +216,7 @@ Plain HTML, CSS and JavaScript in one file. No framework, no bundler, no externa
 - SVG for the rings, flames, gauges and cursor shapes
 - Canvas for the animated backgrounds and cursor particles
 - Web Audio API for all sound effects
-- `localStorage`, the Notification API and the Fetch streaming API (for AI replies)
+- `localStorage`, the Notification API and the Fetch streaming API (for AI replies, Anthropic and OpenAI-compatible formats)
 
 ---
 
